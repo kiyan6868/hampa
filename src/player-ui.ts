@@ -62,7 +62,7 @@ export async function showOption(ctx: Context, domain: Domain, actor: Participan
     await button(domain, keys, actor, "شرایط و دنگ رو می‌پذیرم؛ درخواست بده", "apply", s.id, `${searchId}:${s.version}`);
   }
   keys.text("تغییر جست‌وجو", "search");
-  return ctx.reply(sessionCard(s), { reply_markup: keys });
+  return ctx.reply(`${sessionCard(s)}\n\nاگه درخواستت تأیید بشه، سرپرست برای هماهنگی آیدی یا لینک پروفایل تلگرامت رو می‌بینه.`, { reply_markup: keys });
 }
 
 export async function advanceSearch(ctx: Context, domain: Domain, actor: Participant, draft: Draft, raw: string) {

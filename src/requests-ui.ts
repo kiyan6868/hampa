@@ -36,8 +36,31 @@ export async function requestCard(ctx: Context, domain: Domain, actor: Participa
   }
   keys.text(player ? "درخواست‌های من" : "سانس‌های من", player ? "my-requests" : "sessions").row()
     .text("جست‌وجو", "search");
-  const details = player ? "" : `\nبازیکن: ${r.name}\nسطح خوداظهاری: ${r.level}\nسبک و دنگ پذیرفته شده و شروط خوانده شده‌اند.`;
-  return ctx.reply(`${state}\n${sessionCard(s)}${details}`, { reply_markup: keys });
+  let details = player ? "" : `\nبازیکن: ${r.name}\nسطح خوداظهاری: ${r.level}\nسبک و دنگ پذیرفته شده و شروط خوانده شده‌اند.`;
+  let contactUrl: string | undefined;
+  if (asOrganizer && r.status === "confirmed" && r.version === s.version) {
+    const contact = (await domain.pool.query<Pick<Participant, "telegram_id">>(
+      "SELECT telegram_id FROM participants WHERE id=$1", [r.player])).rows[0];
+    if (contact) {
+      const profile = await ctx.api.getChat(Number(contact.telegram_id)).catch(() => undefined);
+      if (profile?.type === "private") {
+        if (profile.username) {
+          details += `\nآیدی تلگرام: @${profile.username}`;
+          contactUrl = `https://t.me/${profile.username}`;
+        } else if (!profile.has_private_forwards) {
+          contactUrl = `tg://user?id=${contact.telegram_id}`;
+        } else {
+          details += "\nبازیکن آیدی عمومی نداره و تنظیمات حریم خصوصی تلگرام اجازهٔ نمایش لینک پروفایلش رو نمی‌ده.";
+        }
+      } else {
+        details += "\nراه ارتباط تلگرامی فعلاً در دسترس نیست. بعداً کارت درخواست رو دوباره باز کن.";
+      }
+    }
+  }
+  if (contactUrl) keys.row().url("💬 ارتباط با بازیکن", contactUrl);
+  return ctx.reply(`${state}\n${sessionCard(s)}${details}`, {
+    reply_markup: keys, ...(contactUrl && { protect_content: true })
+  });
 }
 
 export async function requestList(ctx: Context, domain: Domain, actor: Participant, sessionId?: string) {

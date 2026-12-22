@@ -15,7 +15,8 @@ import { notify } from "../src/actions.ts";
 interface Message {
   text: string;
   chat_id: number;
-  reply_markup?: { inline_keyboard?: { text: string; callback_data: string }[][]; keyboard?: { text: string }[][] };
+  protect_content?: boolean;
+  reply_markup?: { inline_keyboard?: { text: string; callback_data?: string; url?: string }[][]; keyboard?: { text: string }[][] };
 }
 const visibleLabel = (label: string) => label.replace(/^\p{Extended_Pictographic}\uFE0F?\s+/u, "");
 
@@ -33,8 +34,15 @@ test("mock Telegram through both roles, owned controls, applying, card, stale ac
     const start = now + 6.5 * hour;
     const api = createBot("123:mock", (id, name) => register(pool, id, name), domain);
     const messages: Message[] = [];
+    let profile: { username?: string; has_private_forwards?: true } = { username: "test_player" };
+    let profileLookups = 0;
     api.api.config.use(async (_previous, method, payload) => {
       if (method === "sendMessage") messages.push(payload as unknown as Message);
+      if (method === "getChat") {
+        profileLookups++;
+        assert.deepEqual(payload, { chat_id: player });
+        return { ok: true, result: { id: player, type: "private", ...profile } } as never;
+      }
       return { ok: true, result: method === "getMe"
         ? { id: 123, is_bot: true, first_name: "هم‌پا", username: "hampa_test_bot" }
         : {} } as never;
@@ -49,7 +57,7 @@ test("mock Telegram through both roles, owned controls, applying, card, stale ac
     const findButton = (id: number, label: RegExp, since = 0) => {
       const item = messages.slice(since).filter((m) => m.chat_id === id).flatMap((m) => m.reply_markup?.inline_keyboard?.flat() ?? [])
         .find((b) => label.test(visibleLabel(b.text)));
-      assert.ok(item, `No button for ${label}`);
+      assert.ok(item?.callback_data, `No callback button for ${label}`);
       return item.callback_data;
     };
     const findMenuButton = (id: number, label: RegExp) => {
@@ -150,6 +158,7 @@ test("mock Telegram through both roles, owned controls, applying, card, stale ac
       assert.equal(messages.at(-1)?.text, "بازیت در چه سطحیه؟");
       await click(player, findButton(player, /^مبتدی$/));
       assert.throws(() => findButton(player, /این گزینه مناسبه/));
+      assert.ok(messages.some((message) => message.chat_id === player && /آیدی یا لینک پروفایل/.test(message.text)));
       const submit = findButton(player, /درخواست بده/);
       await click(player, submit);
       await click(player, submit);
@@ -164,17 +173,45 @@ test("mock Telegram through both roles, owned controls, applying, card, stale ac
       const currentManagement = messages.length;
       await click(leader, manage);
       await click(leader, findButton(leader, /^درخواست‌ها$/, currentManagement));
-      await click(leader, findButton(leader, /^بازیکن نمونه$/));
+      const staffCard = findButton(leader, /^بازیکن نمونه$/);
+      const contactLink = () => messages.at(-1)?.reply_markup?.inline_keyboard?.flat().find((button) => button.url)?.url;
+      await click(leader, staffCard);
+      assert.equal(contactLink(), undefined);
+      assert.equal(profileLookups, 0);
       const approve = findButton(leader, /تأیید درخواست/);
       await click(leader, approve);
+      assert.match(messages.at(-1)?.text ?? "", /@test_player/);
+      assert.equal(contactLink(), "https://t.me/test_player");
+      assert.equal(messages.at(-1)?.protect_content, true);
+      await click(player, staffCard);
+      assert.equal(contactLink(), undefined);
+      assert.equal(profileLookups, 1);
+      profile = {};
+      await click(leader, staffCard);
+      assert.equal(contactLink(), `tg://user?id=${player}`);
+      profile = { has_private_forwards: true };
+      await click(leader, staffCard);
+      assert.equal(contactLink(), undefined);
+      assert.match(messages.at(-1)?.text ?? "", /حریم خصوصی تلگرام/);
       await click(leader, approve);
       assert.equal((await get<Session>(pool, "sessions", sessionId))?.free, 0);
       const request = (await pool.query<{ data: Request }>("SELECT data FROM requests WHERE session_id=$1", [sessionId])).rows[0].data;
       assert.equal(request.status, "confirmed");
       const card = findButton(player, /پیگیری درخواست/);
       await click(player, card);
+      assert.equal(contactLink(), undefined);
       assert.match(messages.at(-1)?.text ?? "", /آدرس آزمایشی.*کنار زمین دو/s);
       assert.ok(findButton(player, /^انصراف$/));
+
+      const edited = await new Requests(domain).edit(fixed, randomUUID(), sessionId, 1, { fee: 1000 });
+      assert.equal(edited.value.ok, true);
+      profile = { username: "test_player" };
+      await click(leader, staffCard);
+      assert.equal(contactLink(), undefined);
+      await click(player, card);
+      await click(player, findButton(player, /^شرایط تازه رو می‌پذیرم$/));
+      await click(leader, staffCard);
+      assert.equal(contactLink(), "https://t.me/test_player");
 
       now = start + hour;
       await click(leader, manage);
