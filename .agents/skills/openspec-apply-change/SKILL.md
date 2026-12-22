@@ -1,219 +1,122 @@
 ---
 name: openspec-apply-change
-description: Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks. Also use when the user says "openspec apply", "opsx apply", or "openspec implement".
+description: کارهای یک تغییر OpenSpec را شروع کن یا ادامه بده. عبارت‌های «openspec apply»، «opsx apply» یا «openspec implement» هم این مهارت را فعال می‌کنند.
 allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: به رابط خط فرمان OpenSpec نیاز دارد.
 metadata:
   author: openspec
   version: "1.0"
 ---
 
-Implement tasks from an OpenSpec change.
+**انتخاب مخزن ثبت‌شده.** اگر کاربر مخزنی را مشخص کرد یا کار در یک مخزن مستقل OpenSpec ثبت‌شده روی این دستگاه قرار دارد، با `openspec store list --json` شناسه‌اش را پیدا کن. سپس به فرمان‌هایی که مشخصات یا تغییرها را می‌خوانند یا می‌نویسند، `--store <id>` اضافه کن: `new change`، `status`، `instructions`، `lifecycle actions`، `list`، `show`، `validate`، `archive`، `doctor`، `context`، `schemas` و `view`. این گزینه را تا پایان کار حفظ کن، حتی اگر در مثال ذکر نشده باشد. برای نمونه، `openspec status --change "<name>" --json --store "<id>"` را اجرا کن. فرمان‌های دیگر این گزینه را نمی‌پذیرند. راهنمای خروجی فرمان هم گزینه را دارد و باید در مراحل بعدی حفظ شود. بدون مخزن انتخاب‌شده، فرمان‌ها به نزدیک‌ترین ریشهٔ محلی `openspec/` رجوع می‌کنند.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**بررسی پروژه.** پیش از نخستین عملیات نوشتن، از جمله ایجاد یا بایگانی تغییر، همگام‌سازی مشخصات یا نوشتن سند، `openspec list --json` را با گزینهٔ مخزن در صورت لزوم اجرا کن. خروجی JSON را حتی اگر کد خروج غیرصفر باشد بخوان.
 
-**Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected). Read the JSON even if the command exits non-zero.
+اگر خطا `recovery: agent` دارد، `fix` را اجرا کن، به کاربر بگو چه کردی و فرمان ناموفق را دوباره اجرا کن. اگر بازیابی ناموفق بود یا دسترسی لازم را نداری، توقف کن و خطا را گزارش بده. برای `recovery: user` توقف کن و خطا و راه رفع آن را نشان بده.
 
-If an OpenSpec JSON error has `recovery: agent`, follow its `fix`, tell the user what you did, and retry the failed command. If recovery fails or requires permissions you don't have, stop and report the error. If `recovery: user`, stop and show the user the error and its fix.
+اگر `root` یک شیء است، ادامه بده. اگر `"root": null` است، قبل از نتیجه‌گیری وضعیت را بخوان. فرمانی مانند `openspec new change` ممکن است ضمن اجرا ریشه‌ای ایجاد کند.
 
-If `root` is an object, continue. If `"root": null`, check the status before assuming the project is uninitialized. Commands such as `openspec new change` can create a root as a side effect.
+اگر `"root": null` است و پیام خطای `status` با `Declared in` یا `Invalid store declaration in` آغاز می‌شود و به `openspec/config.yaml` یا `config.yml` همین پروژه اشاره می‌کند، مخزن اعلام‌شده قابل شناسایی نیست. قبل از نوشتن توقف کن و `message` و `fix` را به کاربر نشان بده.
 
-If `"root": null` and a `status` error message starts with `Declared in` or `Invalid store declaration in` and names this project's `openspec/config.yaml` (or `config.yml`), the project uses OpenSpec but its declared store cannot be resolved. Stop before writing and show the user that error's `message` and `fix`. Do not follow the branches below.
+در سایر مواردِ نبود ریشه:
+- اگر خودت این گردش کار را انتخاب کرده‌ای، مثل پروژه‌ای که OpenSpec ندارد به درخواست پاسخ بده و نصب یا راه‌اندازی را مطرح نکن.
+- اگر کاربر OpenSpec یا این مهارت را صریحاً خواسته، پیش از نوشتن توقف کن و بپرس پروژه را با `openspec init` راه‌اندازی کند، مخزن موجود را با `--store <id>` هدف بگیرد یا کار را بدون OpenSpec ادامه دهد. منتظر پاسخ بمان.
 
-Otherwise, with no root, what happens next depends on how this workflow was reached:
+ایجاد ریشه باید با درخواست کاربر انجام شود. پیش از آن `openspec init` را اجرا نکن، فایل‌های `openspec/` را دستی نساز و اجازه نده فرمان دیگری ضمن اجرا آن را بسازد.
 
-- **Auto-selected**: you chose this workflow yourself, without the user naming OpenSpec, naming this skill, or invoking this skill by name. Stop using OpenSpec and answer the request normally, as you would with no OpenSpec installed. Do not ask them to set anything up and do not mention OpenSpec setup.
-- **Explicit OpenSpec request**: the user named OpenSpec, named this skill, or invoked this skill by name. Stop before writing and ask how to proceed: set this project up (`openspec init`), target a store they already have (`--store <id>`), or continue without OpenSpec for this request. Wait for their answer.
+## ۱. انتخاب تغییر
 
-In both branches, never create the root as a side effect: do not run `openspec init` until the user asks for it, do not hand-create `openspec/` files, and do not let a command create it.
+نام داده‌شده یا روشن از گفت‌وگو را استفاده کن. اگر تنها یک تغییر فعال است آن را انتخاب کن. در ابهام، با `openspec list --json` تغییرهای موجود را بگیر و انتخاب را از کاربر بپرس. نام انتخابی و راه جایگزین، مثل `openspec-apply-change <other>`، را اعلام کن.
 
-**Input**: Optionally specify a change name (e.g., `openspec-apply-change add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+## ۲. بررسی وضعیت و طرح‌واره
 
-**Steps**
-
-1. **Select the change**
-
-   If a name is provided, use it. Otherwise:
-   - Infer from conversation context if the user mentioned a change
-   - Auto-select if only one active change exists
-   - If ambiguous, run `openspec list --json` to get available changes and ask the user to select one
-
-   Always announce: "Using change: <name>" and how to override (e.g., `openspec-apply-change <other>`).
-
-2. **Check status to understand the schema**
-   ```bash
-   openspec status --change "<name>" --json
-   ```
-   Parse the JSON to understand:
-   - `schemaName`: The workflow being used (e.g., "spec-driven")
-   - `planningHome`, `changeRoot`, and `actionContext`: planning scope and edit constraints
-   - Which artifact contains the tasks (typically "tasks" for spec-driven, check status for others)
-
-3. **Get apply instructions**
-
-   ```bash
-   openspec instructions apply --change "<name>" --json
-   ```
-
-   This returns:
-   - `contextFiles`: artifact ID -> array of concrete file paths (varies by schema - could be proposal/specs/design/tasks or spec/tests/implementation/docs)
-   - Progress (total, complete, remaining)
-   - Task list with status, source path, and source line
-   - Dynamic instruction based on current state
-   - Optional `context`: current required project instruction input from the selected root
-   - Optional `operationGuidance`: current advisory guidance for apply
-   - `missingArtifacts` (when present): required artifact ids with no output
-   - Optional `lifecycle` (`before`, `completed`, `handling`) or `lifecycleError`: project lifecycle actions for this run. Older CLIs omit both. When both are absent, skip every lifecycle step below.
-
-   **Handle states:**
-   - If `state: "blocked"`: show the message and pause implementation. Skip lifecycle actions.
-     - If `missingArtifacts` is non-empty: show the missing artifacts and the recovery step from the CLI’s `instruction` field. Keep the selected store on any follow-up command.
-     - Otherwise, follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
-   - If `state: "all_done"`: report that all tracked tasks are complete and suggest review or verification as appropriate before archiving. Skip `lifecycle.before`. If `lifecycle.completed` is present, read every `contextFiles` path first, then handle it following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
-   - Otherwise: proceed to implementation
-
-   Treat `context` as a required prompt-level input. Read and consider it, and
-   apply relevant project facts, conventions, and constraints while implementing.
-   Treat `operationGuidance` as optional additive advice. Read and consider every
-   entry, and follow entries that are applicable and compatible with the built-in
-   workflow.
-
-   Keep both fields separate from CLI-returned state, missing artifacts, tasks,
-   progress, `contextFiles`, and the built-in `instruction`. They are not
-   evidence of task completion, do not replace the built-in instruction, and do
-   not permit bypassing a blocked state. If context conflicts with the built-in
-   instruction, an explicit user choice, or a CLI-controlled value, report the
-   conflict and preserve the controlling value. If guidance is inapplicable or
-   conflicts with those controlling inputs, do not follow it and explain why.
-   These are prompt-level behavior contracts, not enforceable checks.
-
-4. **Read context files**
-
-   Read every file path listed under `contextFiles` from the apply instructions output.
-   The files depend on the schema being used:
-   - **spec-driven**: proposal, specs, design, tasks
-   - Other schemas: follow the contextFiles from CLI output
-
-   Do not copy `context` or `operationGuidance` verbatim into implementation
-   files or planning artifacts unless the user separately asks for that content.
-
-   When ready to implement, once per start or resume and before any edits:
-   - If `lifecycleError` is present: report its `issues` and `fix`, and stop before editing anything.
-   - If `lifecycle.before` is present: handle it following `lifecycle.handling`.
-
-5. **Show current progress**
-
-   Display:
-   - Schema being used
-   - Progress: "N/M tasks complete"
-   - Remaining tasks overview
-   - Dynamic instruction from CLI
-
-6. **Implement tasks (loop until done or blocked)**
-
-   For each pending task:
-   - Show which task is being worked on
-   - Make the code changes required
-   - Keep changes minimal and focused
-   - Before editing, confirm the checkbox at the returned `sourcePath` and `line` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
-   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` → `- [x]`
-   - Rerun the apply instructions and confirm that task is now done and progress changed
-   - Continue to next task
-
-   Ignore `lifecycle` and `lifecycleError` on these reruns. Lifecycle actions come only from the Step 3 read.
-
-   **Pause if:**
-   - Task is unclear → ask for clarification
-   - Implementation reveals a design issue → suggest updating artifacts
-   - A task needs work beyond what the spec and tasks describe, or you are tempted to drop, narrow, defer, or accept exceptions to specified behavior to make it fit → surface the added scope and ask; do not absorb it silently
-   - Error or blocker encountered → report and wait for guidance
-   - User interrupts
-
-7. **On completion or pause, show status**
-
-   Display:
-   - Tasks completed this session
-   - Overall progress: "N/M tasks complete"
-   - If all done (the latest apply response has `state: "all_done"` on tracked schemas, or implementation finished without pausing on schemas without task tracking): report completion and suggest review or verification as appropriate before archiving. Then, if `lifecycle.completed` from Step 3 is present, handle it once following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
-   - If paused: explain why and wait for guidance. Do not handle `lifecycle.completed`.
-
-**Output During Implementation**
-
-```
-## Implementing: <change-name> (schema: <schema-name>)
-
-Working on task 3/7: <task description>
-[...implementation happening...]
-✓ Task complete
-
-Working on task 4/7: <task description>
-[...implementation happening...]
-✓ Task complete
+```bash
+openspec status --change "<name>" --json
 ```
 
-**Output On Completion**
+`schemaName` طرح‌واره را مشخص می‌کند. `planningHome`، `changeRoot` و `actionContext` محدودهٔ برنامه‌ریزی و ویرایش را می‌دهند. از وضعیت تشخیص بده کارها در کدام سندند.
 
-```
-## Implementation Complete
+## ۳. دریافت دستورهای پیاده‌سازی
 
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 7/7 tasks complete ✓
-
-### Completed This Session
-- [x] Task 1
-- [x] Task 2
-...
-
-All tracked tasks are complete. Review or verify the change as appropriate
-before archiving. Review the completed work, then ask to archive this change.
+```bash
+openspec instructions apply --change "<name>" --json
 ```
 
-**Output On Pause (Issue Encountered)**
+پاسخ شامل `contextFiles` یعنی مسیر فایل‌های هر سند، وضعیت پیشرفت و فهرست کارها با مسیر و خط، و `instruction` متناسب با وضعیت است. `context` ورودی لازم پروژه و `operationGuidance` توصیهٔ تکمیلی است. ممکن است `missingArtifacts` و `lifecycle` با `before`، `completed` و `handling` یا `lifecycleError` هم وجود داشته باشد. اگر هر دو فیلد اخیر در نسخهٔ قدیمی نیستند، مراحل چرخهٔ کار را رد کن.
 
+- در `state: "blocked"` پیام را نشان بده، پیاده‌سازی را متوقف کن و اقدام چرخهٔ کار را اجرا نکن. اگر `missingArtifacts` غیرخالی است موارد و راه بازیابی `instruction` را بگو. گزینهٔ مخزن را در فرمان بعدی حفظ کن. در غیر این صورت از دستور CLI برای ایجاد یا ترمیم فایل پیگیری طرح‌واره با سندهای موجود پیروی کن. آماده بودن سند دیگری را فرض نکن.
+- در `state: "all_done"` پایان همهٔ کارهای ثبت‌شده و گام بازبینی پیش از بایگانی را اعلام کن. `lifecycle.before` را رد کن. برای `lifecycle.completed` اول تمام `contextFiles` را بخوان و سپس طبق `lifecycle.handling` اجرا کن. `lifecycleError` را گزارش کن و پایان بده.
+- در سایر وضعیت‌ها پیاده‌سازی را ادامه بده.
+
+زمینهٔ مرتبط، واقعیت‌ها، قراردادها و محدودیت‌های پروژه را در کار لحاظ کن. هر توصیهٔ عملیاتی را بخوان و موارد سازگار و قابل‌اعمال را اجرا کن. این ورودی‌ها جدای از وضعیت CLI، موارد گمشده، پیشرفت، کارها، `contextFiles` و `instruction` هستند و گواه تکمیل یا مجوز عبور از وضعیت مسدود نیستند. تعارض با دستور داخلی، انتخاب صریح کاربر یا مقدار کنترل‌شدهٔ CLI را گزارش کن و ورودی حاکم را حفظ کن. توصیهٔ ناسازگار یا نامرتبط را اجرا نکن و دلیلش را بگو. این قواعد ناظر به رفتار عامل‌اند.
+
+## ۴. خواندن فایل‌ها
+
+همهٔ مسیرهای `contextFiles` را بخوان. طرح‌وارهٔ `spec-driven` پیشنهاد، مشخصات، طراحی و کارها را استفاده می‌کند. برای طرح‌واره‌های دیگر همان خروجی CLI مرجع است. متن `context` یا `operationGuidance` را عیناً در کد یا سند برنامه‌ریزی کپی نکن، مگر با درخواست جداگانهٔ کاربر.
+
+در شروع یا ازسرگیری، یک بار پیش از هر ویرایش، در صورت وجود `lifecycleError`، `issues` و `fix` را گزارش کن و توقف کن. اگر `lifecycle.before` وجود دارد، طبق `lifecycle.handling` عمل کن.
+
+## ۵. اعلام پیشرفت
+
+طرح‌واره، تعداد کارهای کامل از کل، مرور کارهای باقی‌مانده و دستور فعلی CLI را نشان بده.
+
+## ۶. انجام کارها
+
+برای هر کار باقی‌مانده:
+1. کار جاری را اعلام کن و تغییر لازم را محدود و متمرکز انجام بده.
+2. پیش از ویرایش علامت کار، بررسی کن محل گزارش‌شده در `sourcePath` و `line` هنوز همان شرح را دارد. در صورت تغییر، دستورهای پیاده‌سازی را دوباره بگیر.
+3. فقط بعد از پیاده‌سازی کامل رفتار، همان خانه را از `- [ ]` به `- [x]` عوض کن. کار ناقص یا موکول‌شده را کامل علامت نزن.
+4. دستورهای پیاده‌سازی را تکرار کن و اطمینان بگیر کار تمام و پیشرفت به‌روز شده است. سپس به کار بعدی برو.
+
+`lifecycle` و `lifecycleError` را در پاسخ‌های تکراری اجرا نکن. منبع اقدام فقط خواندن مرحلهٔ سوم است، نه `openspec lifecycle actions`. دستور هر اقدام مشخص می‌کند چه باید کرد یا چه وقت ورودی لازم است.
+
+اگر شرح کار مبهم است، سؤال کن. اگر اشکال طراحی آشکار شد، پیشنهاد به‌روزرسانی اسناد بده. اگر کار دامنه‌ای اضافه لازم دارد یا رفتار توافق‌شده باید محدود، ساده یا موکول شود، تغییر دامنه را مطرح کن و منتظر نظر بمان. در خطا، مانع یا توقف کاربر پیش نرو و علت را گزارش کن.
+
+## ۷. پایان یا توقف
+
+کارهای انجام‌شده در این نوبت و پیشرفت کلی را گزارش کن. در طرح‌وارهٔ دارای پیگیری، پایان با آخرین `state: "all_done"` مشخص می‌شود و در طرح‌وارهٔ بدون پیگیری، با اتمام اجرا بدون وقفه. در پایان، بازبینی پیش از بایگانی را پیشنهاد کن و `lifecycle.completed` مرحلهٔ سوم را یک بار طبق `lifecycle.handling` اجرا کن. اگر `lifecycleError` حاضر است گزارش بده و تمام کن. هنگام توقف یا انسداد، علت و گزینه‌های مرتبط را بگو و منتظر راهنمایی بمان. `lifecycle.completed` را اجرا نکن.
+
+### نمونهٔ گزارش حین اجرا
+
+```markdown
+## در حال پیاده‌سازی <change-name> با طرح‌وارهٔ <schema-name>
+
+کار ۳ از ۷ — <شرح کار>
+✓ کار انجام شد
 ```
-## Implementation Paused
 
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 4/7 tasks complete
+### نمونهٔ گزارش پایان
 
-### Issue Encountered
-<description of the issue>
+```markdown
+## پیاده‌سازی کامل شد
 
-**Options:**
-1. <option 1>
-2. <option 2>
-3. Other approach
+**تغییر** <change-name>
+**طرح‌واره** <schema-name>
+**پیشرفت** ۷ کار از ۷ کار
 
-What would you like to do?
+### کارهای تکمیل‌شده در این نوبت
+- [x] کار اول
+- [x] کار دوم
 ```
 
-**Guardrails**
-- Keep going through tasks until done or blocked
-- Always read context files before starting (from the apply instructions output)
-- If task is ambiguous, pause and ask before implementing
-- If implementation reveals issues, pause and suggest artifact updates
-- Keep code changes minimal and scoped to each task
-- Update task checkbox immediately after completing each task
-- Pause on errors, blockers, or unclear requirements - don't guess
-- When a task needs work beyond what the spec describes, surface the added scope and pause - never silently narrow, defer, or simplify away specified behavior
-- Only mark a task `- [x]` when its specified behavior is fully implemented, not when it is partially done or deferred
-- Use contextFiles from CLI output, don't assume specific file names
-- Use each task's sourcePath and line to update its exact checkbox
-- Do not use context or operation guidance as proof that a task is complete
-- Apply relevant project context; report conflicts with controlling workflow inputs
-- Consider every guidance entry; explain any inapplicable or conflicting advice
-- Do not copy runtime context or operation guidance into implementation files or planning artifacts
-- Preserve CLI-controlled blocked/ready/all-done behavior and completion criteria
-- Take lifecycle actions only from the Step 3 read, never from `openspec lifecycle actions`
-- Handle `lifecycle.before` once before edits and `lifecycle.completed` once when Apply finishes implementing (`state: "all_done"` on tracked schemas, or after finishing without pausing on schemas without task tracking), never when blocked or paused
-- What an action does, including pausing for input, comes from its own `instructions`
+### نمونهٔ گزارش توقف
 
-**Fluid Workflow Integration**
+```markdown
+## پیاده‌سازی متوقف شد
 
-This skill supports the "actions on a change" model:
+**تغییر** <change-name>
+**طرح‌واره** <schema-name>
+**پیشرفت** ۴ کار از ۷ کار
 
-- **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
-- **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
+### مانع
+<شرح مسئله>
+
+1. <گزینهٔ اول>
+2. <گزینهٔ دوم>
+3. مسیر دیگر
+
+کدام مسیر را ترجیح می‌دهی؟
+```
+
+این مهارت در هر زمان، از جمله پیش از آماده شدن همهٔ سندها در صورت وجود کارها، پس از اجرای ناقص یا در میان اقدام‌های دیگر قابل فراخوانی است. اگر اجرا اشکال طراحی را مشخص کرد، اصلاح سندها را پیشنهاد کن.

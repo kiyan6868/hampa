@@ -1,293 +1,156 @@
 ---
 name: openspec-sync-specs
-description: Sync delta specs from an OpenSpec change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change. Also use when the user says "openspec sync" or "opsx sync".
+description: همگام‌سازی تغییرات مشخصات OpenSpec با مشخصات اصلی با حفظ وضعیت باز تغییر. با «openspec sync» یا «opsx sync» هم استفاده کن.
 allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: به رابط خط فرمان OpenSpec نیاز دارد.
 metadata:
   author: openspec
   version: "1.0"
 ---
 
-Sync delta specs from a change to main specs.
+عامل مشخصات تغییر و مشخصات اصلی را می‌خواند و تغییرها را مستقیم در مشخصات اصلی ادغام می‌کند.
 
-This is an **agent-driven** operation - you will read delta specs and directly edit main specs to apply the changes. This allows intelligent merging (e.g., adding a scenario without copying the entire requirement).
+**انتخاب مخزن ثبت‌شده.** اگر کاربر مخزنی را مشخص کرد یا کار در یک مخزن مستقل OpenSpec ثبت‌شده روی این دستگاه قرار دارد، با `openspec store list --json` شناسه‌اش را پیدا کن. سپس به فرمان‌هایی که مشخصات یا تغییرها را می‌خوانند یا می‌نویسند، `--store <id>` اضافه کن: `new change`، `status`، `instructions`، `lifecycle actions`، `list`، `show`، `validate`، `archive`، `doctor`، `context`، `schemas` و `view`. این گزینه را تا پایان کار حفظ کن، حتی اگر در مثال ذکر نشده باشد. برای نمونه، `openspec status --change "<name>" --json --store "<id>"` را اجرا کن. فرمان‌های دیگر این گزینه را نمی‌پذیرند. راهنمای خروجی فرمان هم گزینه را دارد و باید در مراحل بعدی حفظ شود. بدون مخزن انتخاب‌شده، فرمان‌ها به نزدیک‌ترین ریشهٔ محلی `openspec/` رجوع می‌کنند.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**بررسی پروژه.** پیش از نخستین عملیات نوشتن، از جمله ایجاد یا بایگانی تغییر، همگام‌سازی مشخصات یا نوشتن سند، `openspec list --json` را با گزینهٔ مخزن در صورت لزوم اجرا کن. خروجی JSON را حتی اگر کد خروج غیرصفر باشد بخوان.
 
-**Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected). Read the JSON even if the command exits non-zero.
+اگر خطا `recovery: agent` دارد، `fix` را اجرا کن، به کاربر بگو چه کردی و فرمان ناموفق را دوباره اجرا کن. اگر بازیابی ناموفق بود یا دسترسی لازم را نداری، توقف کن و خطا را گزارش بده. برای `recovery: user` توقف کن و خطا و راه رفع آن را نشان بده.
 
-If an OpenSpec JSON error has `recovery: agent`, follow its `fix`, tell the user what you did, and retry the failed command. If recovery fails or requires permissions you don't have, stop and report the error. If `recovery: user`, stop and show the user the error and its fix.
+اگر `root` یک شیء است، ادامه بده. اگر `"root": null` است، قبل از نتیجه‌گیری وضعیت را بخوان. فرمانی مانند `openspec new change` ممکن است ضمن اجرا ریشه‌ای ایجاد کند.
 
-If `root` is an object, continue. If `"root": null`, check the status before assuming the project is uninitialized. Commands such as `openspec new change` can create a root as a side effect.
+اگر `"root": null` است و پیام خطای `status` با `Declared in` یا `Invalid store declaration in` آغاز می‌شود و به `openspec/config.yaml` یا `config.yml` همین پروژه اشاره می‌کند، مخزن اعلام‌شده قابل شناسایی نیست. قبل از نوشتن توقف کن و `message` و `fix` را به کاربر نشان بده.
 
-If `"root": null` and a `status` error message starts with `Declared in` or `Invalid store declaration in` and names this project's `openspec/config.yaml` (or `config.yml`), the project uses OpenSpec but its declared store cannot be resolved. Stop before writing and show the user that error's `message` and `fix`. Do not follow the branches below.
+در سایر مواردِ نبود ریشه:
+- اگر خودت این گردش کار را انتخاب کرده‌ای، مثل پروژه‌ای که OpenSpec ندارد به درخواست پاسخ بده و نصب یا راه‌اندازی را مطرح نکن.
+- اگر کاربر OpenSpec یا این مهارت را صریحاً خواسته، پیش از نوشتن توقف کن و بپرس پروژه را با `openspec init` راه‌اندازی کند، مخزن موجود را با `--store <id>` هدف بگیرد یا کار را بدون OpenSpec ادامه دهد. منتظر پاسخ بمان.
 
-Otherwise, with no root, what happens next depends on how this workflow was reached:
+ایجاد ریشه باید با درخواست کاربر انجام شود. پیش از آن `openspec init` را اجرا نکن، فایل‌های `openspec/` را دستی نساز و اجازه نده فرمان دیگری ضمن اجرا آن را بسازد.
 
-- **Auto-selected**: you chose this workflow yourself, without the user naming OpenSpec, naming this skill, or invoking this skill by name. Stop using OpenSpec and answer the request normally, as you would with no OpenSpec installed. Do not ask them to set anything up and do not mention OpenSpec setup.
-- **Explicit OpenSpec request**: the user named OpenSpec, named this skill, or invoked this skill by name. Stop before writing and ask how to proceed: set this project up (`openspec init`), target a store they already have (`--store <id>`), or continue without OpenSpec for this request. Wait for their answer.
+`<capability-path>` مسیر نسبت به `specs/` است، مثل `user-auth` یا `identity/user-auth`. مسیر کامل را هنگام پیدا کردن مشخصات اصلی حفظ کن.
 
-In both branches, never create the root as a side effect: do not run `openspec init` until the user asks for it, do not hand-create `openspec/` files, and do not let a command create it.
+## ۱. انتخاب تغییر
 
-`<capability-path>` is the spec directory relative to `specs/` (for example, `user-auth` or `identity/user-auth`). Preserve the full path from each delta spec when resolving its main spec.
+نام داده‌شده یا روشن از گفت‌وگو را استفاده کن. اگر تنها یک تغییر فعال است آن را انتخاب کن. در ابهام، با `openspec list --json` تغییرهای دارای تغییرات مشخصات را به کاربر نشان بده و انتخاب را بپرس. انتخاب و روش تغییرش، مثل `openspec-sync-specs <other>`، را اعلام کن.
 
-**Input**: Optionally specify a change name. If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+## ۲. تعیین ریشه
 
-**Steps**
+```bash
+openspec status --change "<name>" --json
+```
 
-1. **Select the change**
+ریشه را از `planningHome.root` بگیر. مشخصات اصلی در `<planningHome.root>/openspec/specs/` هستند. برای مخزن منتخب این مسیر به همان مخزن اشاره می‌کند.
 
-   If a name is provided, use it. Otherwise:
-   - Infer from conversation context if the user mentioned a change
-   - Auto-select if only one active change exists
-   - If ambiguous, run `openspec list --json` to get available changes and ask the user to select one
+## ۳. تعیین فایل‌های تغییر
 
-   When prompting, show changes that have delta specs (under `specs/` directory).
+فقط از `artifactPaths.specs.existingOutputPaths` استفاده کن. اگر ورودی `specs` نیست یا فهرست خالی است، گزارش بده که چیزی برای همگام‌سازی وجود ندارد و پیش از گرفتن دستور سند یا نوشتن مشخصات اصلی بایست.
 
-   Always announce: "Using change: <name>" and how to override (e.g., `openspec-sync-specs <other>`).
+به‌طور پیش‌فرض همهٔ مسیرها را همگام کن. فراخواننده می‌تواند فهرستی از مسیرهای مطلق و کامل همین خروجی را تعیین کند، مثلاً مسیر با انتهای `/specs/billing/invoices/spec.md`. تنها همان مسیرها را در تمام مرحله‌های بعدی نگه دار. این قاعده برای بایگانی گروهی که مورد پیاده‌سازی‌نشده را کنار گذاشته نیز برقرار است. اگر مسیر مشخص‌شده در فهرست نیست، آن را گزارش کن و عملیات را متوقف کن. اگر فهرست محدودشده خالی است هم توقف کن و چیزی ننویس.
 
-2. **Resolve change context**
+- `## ADDED Requirements` برای افزودن نیازمندی است.
+- `## MODIFIED Requirements` برای ویرایش نیازمندی است.
+- `## REMOVED Requirements` برای حذف نیازمندی است.
+- `## RENAMED Requirements` برای تغییر نام با قالب `FROM:` و `TO:` است.
 
-   Run:
-   ```bash
-   openspec status --change "<name>" --json
-   ```
+## ۴. ادغام تغییرها
 
-   The JSON includes `planningHome.root`. Main specs live under `<planningHome.root>/openspec/specs/` — use that (store-aware) root for every main-spec path below, not a hardcoded repo path. When a store is selected it points at the store, not the current repository.
+پیش از اولین نوشتن، قواعد فعلی را یک بار با `openspec instructions specs --change "<name>" --json` و گزینه‌های همان ریشه بخوان. اگر بایگانی دستور معتبر همین فرمان را در فراخوانی همگام‌سازی داده، همان را استفاده کن. در صورت کد خروج غیرصفر یا JSON نامعتبر، خطا را گزارش کن و پیش از نوشتن بایست. نبود `rules` در پاسخ معتبر یعنی قاعده‌ای تنظیم نشده است. قواعد فقط شکل و محتوای سند خروجی را محدود می‌کنند و مسیر، ریشه، مراحل و بررسی CLI را عوض نمی‌کنند. متن قواعد را عیناً در سند یا خلاصه نگذار.
 
-3. **Find delta specs**
+برای هر فایل منتخب، تغییرات را بخوان و مشخصات اصلی را در `<planningHome.root>/openspec/specs/<capability-path>/spec.md` بررسی کن. اگر فایل اصلی نیست، فقط `ADDED` می‌تواند قابلیت تازه بسازد. `MODIFIED` و `RENAMED` برای فایل ناموجود مانع‌اند. علت را گزارش کن و نیازمندی موجود را حدس نزن. `REMOVED` در نبود فایل چیزی برای حذف ندارد و باید همراه هشدار رد شود.
 
-   Use `artifactPaths.specs.existingOutputPaths` from the status JSON as the
-   only source of delta spec paths. If the `specs` entry is missing or
-   `existingOutputPaths` is empty, report that there are no delta specs to sync,
-   do not infer them from other artifacts, and stop without requesting artifact
-   instructions or writing a main spec.
+### افزودن، ویرایش و تغییر نام
 
-   Sync every path in `existingOutputPaths` unless the caller narrowed the set.
-   A caller narrows it by naming an explicit list of complete entries from
-   `existingOutputPaths` — copy those absolute values verbatim. Archive does
-   this inline, and a user can too (for example, by selecting the entry ending
-   in `/specs/billing/invoices/spec.md`).
-   Then sync only the named paths and leave the remaining delta specs untouched:
-   bulk archive excludes a delta whose implementation it could not find, and
-   syncing it anyway would write a main spec the caller deliberately withheld.
-   Carry that narrowed selection through step 4; never widen it back to the full
-   list. If a named path is not in `existingOutputPaths`, do not sync it —
-   report it and stop, rather than dropping it silently. If the named list is
-   empty, report that there is nothing to sync and stop without writing a main
-   spec.
+- `ADDED`: نیازمندی تازه را اضافه کن. اگر از قبل موجود است، همان بلوک را مطابق تغییر به‌روز کن.
+- `MODIFIED`: بدنه یا سناریوهای مشخص‌شده را تغییر بده و سایر سناریوها و محتوای موجود را به‌ترتیب حفظ کن. بلوک نهایی باید متن و همهٔ سناریوهای پابرجا را داشته باشد. `openspec validate` و `openspec archive` حذف سناریوی پابرجا را رد می‌کنند.
+- `RENAMED`: نیازمندی `FROM` را پیدا کن و نامش را به `TO` تغییر بده.
+- `## Purpose` در فایل اصلی موجود معتبر است. مثل `openspec archive` آن را حفظ کن و در صورت وجود هدف در فایل تغییر هشدار بده.
 
-   Each delta spec file contains sections like:
-   - `## ADDED Requirements` - New requirements to add
-   - `## MODIFIED Requirements` - Changes to existing requirements
-   - `## REMOVED Requirements` - Requirements to remove
-   - `## RENAMED Requirements` - Requirements to rename (FROM:/TO: format)
+### حذف و کنارگذاری قابلیت
 
-   If no delta specs found, inform user and stop.
+برای `REMOVED` کل بلوک نیازمندی را از مشخصات اصلی بردار. فایل `spec.md` و در صورت خالی شدن پوشه، خود پوشه را فقط وقتی حذف کن که همهٔ شرایط برقرار باشند:
 
-4. **For each delta spec, apply changes to main specs**
+1. حذف‌های همین اجرا هیچ بلوک نیازمندی باقی نگذاشته باشند.
+2. ساختار بقیهٔ سند درست باشد و `## Purpose` داشته باشد.
+3. سند از قبل خالی نبوده باشد و این اجرا واقعاً چیزی را حذف کرده باشد.
+4. تمام خط‌های غیرخالی دیگر به عنوان، هدف، سرآیند نیازمندی‌ها یا متن، سناریو یا مثال محصور نیازمندی تعلق داشته باشند.
+5. `.openspec.yaml` تغییر، `retire_capabilities: true` داشته باشد.
+6. مسیر واقعی `spec.md` داخل ریشهٔ واقعی مشخصات باشد. پوشهٔ پیوندخورده به فایل بیرونی را حذف نکن.
 
-   Before the first main-spec write, obtain one current specs-rule snapshot:
-   - If archive invoked this workflow inline and supplied a valid snapshot from
-     `openspec instructions specs --change "<name>" --json`, reuse it and do not
-     fetch the same instructions again.
-   - Otherwise run that command once now with the same selected-root flags.
-   - If the direct lookup exits non-zero or returns invalid artifact-instruction
-     JSON, report the error and stop before writing any main spec. Do not treat the
-     failure as an absent rule set.
-   - A valid response with omitted `rules` means no artifact rules are configured
-     and the existing semantic merge continues.
+اگر پس از حذف بخش `## Requirements` خالی می‌شود و یکی از شروط برقرار نیست، فایل اصلی را دست نزن. مانع و راه رفع را گزارش کن. اگر تنها مشکل نشانگر است، همان را بگو. حذف فایل هدف آن را هم حذف می‌کند. در گزارش حذف هدف را نام ببر. اگر فایل در نسخهٔ کاری فراخواننده است، فرمان آمادهٔ کپی `git checkout` را بده، وگرنه راه بازیابی را متناسب با نسخهٔ کاری مخزن مربوط توضیح بده.
 
-   Apply returned `rules` only to the content and form of the main specs produced
-   by this merge. Artifact rules are not operation guidance and cannot change
-   selected roots, delta paths, CLI checks, or workflow steps. Use their text as
-   constraints without copying it verbatim into a main spec or summary.
+### ساخت مشخصات اصلی تازه
 
-   For each capability delta spec path selected in step 3 — the full `existingOutputPaths` list, or the narrowed subset when a caller supplied one (these may belong to a selected store, not the repo):
+تنها وقتی فایل بساز که `ADDED` وجود دارد و `MODIFIED` یا `RENAMED` مانع نشده‌اند. برای فایل تغییر فقط شامل `REMOVED`، اگر `retire_capabilities: true` برقرار است، قابلیت از قبل کنار گذاشته شده و فایل دوباره ساخته نمی‌شود. در غیر این صورت مانع را گزارش کن. `openspec archive` این حالت را با `Spec must have at least one requirement` رد می‌کند. فایل تغییر تهی هم عملیات قابل‌ادغام ندارد. `## Requirements` خالی نساز.
 
-   a. **Read the delta spec** to understand the intended changes
+فایل `<planningHome.root>/openspec/specs/<capability-path>/spec.md` را طبق نمونهٔ زیر بساز. بدنهٔ `## Purpose` فایل تغییر را در صورت وجود عیناً بگذار. اگر نیست، جای‌نگهدار کوتاه TBD بنویس. سپس نیازمندی‌های `ADDED` را زیر `## Requirements` بیاور.
 
-   b. **Read the main spec** at `<planningHome.root>/openspec/specs/<capability-path>/spec.md` (may not exist yet)
+## ۵. اعتبارسنجی
 
-      **If it does not exist yet** (a new capability), match what `openspec archive` does:
-      only ADDED requirements may be applied - step d creates the spec from them.
-      MODIFIED and RENAMED have no requirement to act on, so stop the sync for that
-      capability and report that its main spec does not exist and only ADDED is allowed
-      for a new spec; never invent the missing requirement. REMOVED has nothing to
-      remove - skip it and warn.
+`openspec validate --specs` را با همان گزینه‌های ریشه اجرا کن. در صورت شکست، خطاها را گزارش کن و نتیجه را موفق اعلام نکن.
 
-   c. **Apply changes intelligently**:
+## ۶. گزارش
 
-      **ADDED Requirements:**
-      - If requirement doesn't exist in main spec → add it
-      - If requirement already exists → update it to match (treat as implicit MODIFIED)
+قابلیت‌های دست‌خورده، افزودن‌ها، تغییرها، حذف‌ها و تغییرنام‌ها را خلاصه کن. هدف موقت TBD هر فایل جدید را مشخص کن تا تکمیل شود. دربارهٔ کنارگذاری، مسیر `spec.md`، هدف و راه بازیابی را گزارش کن. تغییر فعال می‌ماند و پس از پایان پیاده‌سازی می‌توان آن را بایگانی کرد.
 
-      **MODIFIED Requirements:**
-      - Find the requirement in main spec
-      - Apply the changes - this can be:
-        - Adding new scenarios the main spec does not have yet
-        - Modifying existing scenarios
-        - Changing the requirement description
-      - Preserve scenarios/content not mentioned in the delta
-
-      **REMOVED Requirements:**
-      - Remove the entire requirement block from main spec
-      - Retiring the capability. Delete the whole `spec.md` - and the directory once
-        nothing else is left in it - only when ALL of these hold:
-        1. removing the requirements *this run* left no requirement blocks;
-        2. the rest of the spec is well-formed (it still has a `## Purpose`);
-        3. the main spec was not already empty before this sync - if you removed
-           nothing, change nothing;
-        4. every other nonblank line in the whole file is accounted for as the
-           title, Purpose, Requirements header, or a canonical requirement's
-           statement, scenarios, or fenced examples;
-        5. the change's `.openspec.yaml` declares `retire_capabilities: true`;
-        6. the `spec.md` resolves inside the real specs root (do not follow a
-           capability-directory symlink to delete an external file).
-        If removing the selected requirements would leave no requirement blocks and
-        any retirement condition is not satisfied, do not modify the main spec. Stop
-        the sync for that capability, report the blocking condition, and tell the user
-        how to resolve it. Never write or leave an empty `## Requirements` section.
-        When only the marker is missing, say that too - it is the one thing the user
-        can add to make the retirement go through.
-      - Deleting the file also deletes its `## Purpose`; any other section blocks
-        retirement. Name Purpose when you report the retirement. Include a pasteable
-        `git checkout` only when the spec lived in the caller's checkout;
-        otherwise give checkout-scoped recovery guidance.
-
-      **RENAMED Requirements:**
-      - Find the FROM requirement, rename to TO
-
-      **`## Purpose` in the delta:**
-      - The main spec already has one and it is authoritative - leave it alone
-        (this is what `openspec archive` does; it warns and moves on)
-
-   d. **Create new main spec** if capability doesn't exist yet:
-      - Only when the delta has ADDED requirements to put in it and no MODIFIED or
-        RENAMED requirements blocked this capability in step b. Otherwise create nothing
-        and leave the specs directory untouched. For a REMOVED-only delta, if the change's
-        `.openspec.yaml` declares `retire_capabilities: true`, report it as already retired
-        and continue without recreating the spec. Without that marker, report the sync as blocked:
-        `openspec archive` rejects it with `Spec must have at least one requirement`.
-        An empty delta has no operations to sync; report it as blocked too.
-        Never write an empty `## Requirements` section.
-      - Create `<planningHome.root>/openspec/specs/<capability-path>/spec.md`
-      - Add Purpose section: copy the delta's `## Purpose` body verbatim when it has one
-        (this is what `openspec archive` does); only write a brief TBD placeholder when it does not
-      - Add Requirements section with the ADDED requirements
-      - Follow the **Main Spec Format Reference** below
-
-5. **Validate updated main specs**
-
-   Run `openspec validate --specs` with the same selected-root flags used earlier.
-   If validation fails, report the problems and do not claim the sync succeeded.
-
-6. **Show summary**
-
-   After applying all changes, summarize:
-   - Which capabilities were updated
-   - What changes were made (requirements added/modified/removed/renamed)
-   - Any new main spec left with a TBD Purpose placeholder, so it gets written
-     now rather than lingering
-   - Any capability retired, naming the deleted `spec.md`, its Purpose, and
-     either a pasteable `git checkout` or checkout-scoped recovery guidance
-
-**Delta Spec Format Reference**
+## نمونهٔ قالب تغییر مشخصات
 
 ```markdown
-# Spec Delta
+# تغییرات مشخصات
 
 ## Purpose
 
-Only on a delta that introduces a brand-new capability. Seeds the new main spec.
+برای معرفی قابلیت تازه می‌آید و هدف فایل اصلی را تأمین می‌کند.
 
 ## ADDED Requirements
 
-### Requirement: New Feature
-The system SHALL do something new.
+### Requirement: قابلیت تازه
+سامانه SHALL رفتار تازه را اجرا کند.
 
-#### Scenario: Basic case
-- **WHEN** user does X
-- **THEN** system does Y
+#### Scenario: حالت پایه
+- **WHEN** کاربر اقدام اول را انجام می‌دهد
+- **THEN** سامانه نتیجهٔ نخست را نمایش می‌دهد
 
 ## MODIFIED Requirements
 
-### Requirement: Existing Feature
-The system SHALL keep doing the existing thing, now also handling A.
+### Requirement: قابلیت موجود
+سامانه SHALL رفتار قبلی را حفظ و حالت تازه را پوشش دهد.
 
-#### Scenario: Scenario the main spec already has
-- **WHEN** user does X
-- **THEN** system does Y
+#### Scenario: سناریوی موجود
+- **WHEN** کاربر اقدام اول را انجام می‌دهد
+- **THEN** سامانه نتیجهٔ نخست را نمایش می‌دهد
 
-#### Scenario: New scenario to add
-- **WHEN** user does A
-- **THEN** system does B
+#### Scenario: سناریوی تازه
+- **WHEN** کاربر اقدام دوم را انجام می‌دهد
+- **THEN** سامانه نتیجهٔ دوم را نمایش می‌دهد
 
 ## REMOVED Requirements
 
-### Requirement: Deprecated Feature
+### Requirement: قابلیت کنارگذاشته‌شده
 
 ## RENAMED Requirements
 
-- FROM: `### Requirement: Old Name`
-- TO: `### Requirement: New Name`
+- FROM: `### Requirement: نام قبلی`
+- TO: `### Requirement: نام تازه`
 ```
 
-**Main Spec Format Reference**
+## قالب مشخصات اصلی
 
-Main specs are what the delta merges INTO. They must never contain delta operation headers (`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`) - after syncing, every requirement lives under a single `## Requirements` section:
+مشخصات اصلی هرگز عنوان بخش‌های عملیات تغییر ندارد و همهٔ نیازمندی‌ها زیر یک `## Requirements` قرار می‌گیرند.
 
 ```markdown
 # <capability> Specification
 
 ## Purpose
-Short description of what this capability does and why it exists.
+توضیح کوتاه دربارهٔ رفتار و علت وجود قابلیت.
 
 ## Requirements
 
-### Requirement: New Feature
-The system SHALL do something new.
+### Requirement: قابلیت تازه
+سامانه SHALL رفتار تازه را اجرا کند.
 
-#### Scenario: Basic case
-- **WHEN** user does X
-- **THEN** system does Y
+#### Scenario: حالت پایه
+- **WHEN** کاربر اقدام اول را انجام می‌دهد
+- **THEN** سامانه نتیجهٔ نخست را نمایش می‌دهد
 ```
 
-**Key Principle: Intelligent Merging**
-
-Unlike programmatic merging, you merge rather than overwrite:
-- A MODIFIED block carries the whole requirement - body plus every scenario that survives the change. `openspec validate` and `openspec archive` both reject one that drops a scenario the main spec still has.
-- Keep anything the delta does not mention, in the main spec's existing order
-- Use your judgment to merge changes sensibly
-
-**Output On Success**
-
-```markdown
-## Specs Synced: <change-name>
-
-Updated main specs:
-
-**<capability-1>**:
-- Added requirement: "New Feature"
-- Modified requirement: "Existing Feature" (added 1 scenario)
-
-**<capability-2>**:
-- Created new spec file
-- Added requirement: "Another Feature"
-
-Main specs are now updated. The change remains active - archive when implementation is complete.
-```
-
-**Guardrails**
-- Read both delta and main specs before making changes
-- Preserve existing content not mentioned in delta
-- Never copy a delta file into a main spec as-is - merge its content so the main spec keeps the Main Spec Format Reference structure, with no delta operation headers
-- If something is unclear, ask for clarification
-- Show what you're changing as you go
-- The operation should be idempotent - running twice should give same result
-- Use only `artifactPaths.specs.existingOutputPaths`; never infer delta specs from unrelated artifacts
-- Honor a caller-supplied subset of `existingOutputPaths`; never widen it back to the full list
-- Fetch specs instructions once for direct sync, or reuse the archive-supplied snapshot inline
-- Stop before every main-spec write on a non-zero or invalid JSON specs-instruction response
-- Artifact rules constrain only the specs being written and are never copied into output files
+پیش از نوشتن هر دو فایل را بخوان، ابهام را بپرس و ضمن کار تغییرات را اعلام کن. فایل تغییر را یک‌جا روی مشخصات اصلی کپی نکن. اجرای دوباره باید نتیجهٔ یکسان داشته باشد. محتوای اشاره‌نشده را حفظ کن.

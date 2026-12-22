@@ -1,10 +1,10 @@
-# Where things stand
+# وضعیت کار
 
-Use this when the user asks where things stand or what to do next. Look before you answer:
+وقتی کاربر دربارهٔ وضعیت فعلی یا گام بعد می‌پرسد، قبل از پاسخ بررسی کن:
 
-- `openspec list --json` lists the changes in progress.
-- `openspec status --change "<name>" --json` shows which parts of a change's plan exist and what comes next. `openspec status --all --json` does this for every change.
-- `openspec show "<name>"` prints a change or a spec.
-- If the user names a store, add `--store <id>` to each of these. `openspec store list --json` lists the stores.
+- `openspec list --json` تغییرهای در جریان را نشان می‌دهد.
+- `openspec status --change "<name>" --json` سندهای موجود و گام بعد را نشان می‌دهد. `openspec status --all --json` همین اطلاعات را برای همهٔ تغییرها می‌دهد.
+- `openspec show "<name>"` یک تغییر یا مشخصات را نمایش می‌دهد.
+- اگر کاربر مخزنی نام برد، به این فرمان‌ها `--store <id>` اضافه کن. برای فهرست مخزن‌ها از `openspec store list --json` استفاده کن.
 
-Say where things stand in a sentence or two, name the next step and the skill that does it, and offer to do it. Do not start it until they say so.
+وضعیت را در یک یا دو جمله بگو، گام بعدی و مهارت مرتبط را نام ببر و پیشنهاد اجرا بده. منتظر درخواست کاربر برای شروع بمان.

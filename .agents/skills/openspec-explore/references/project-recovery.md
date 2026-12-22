@@ -1,12 +1,11 @@
-# When the project check fails
+# وقتی بررسی پروژه ناموفق است
 
-If an OpenSpec JSON error has `recovery: agent`, follow its `fix`, tell the user what you did, and retry the failed command. If recovery fails or requires permissions you don't have, stop and report the error. If `recovery: user`, stop and show the user the error and its fix.
+اگر خطای JSON دارای `recovery: agent` است، `fix` را اجرا کن، به کاربر بگو چه کردی و فرمان را تکرار کن. اگر بازیابی ناموفق بود یا مجوز لازم را نداری، توقف کن و خطا را گزارش بده. برای `recovery: user` توقف کن و خطا و راه رفعش را نشان بده.
 
-If `"root": null` and a `status` error message starts with `Declared in` or `Invalid store declaration in` and names this project's `openspec/config.yaml` (or `config.yml`), the project uses OpenSpec but its declared store cannot be resolved. Stop before writing and show the user that error's `message` and `fix`. Do not follow the branches below.
+اگر `"root": null` است و پیام `status` با `Declared in` یا `Invalid store declaration in` شروع می‌شود و به `openspec/config.yaml` یا `config.yml` همین پروژه اشاره می‌کند، مخزن اعلام‌شده قابل شناسایی نیست. قبل از نوشتن توقف کن و `message` و `fix` را نشان بده.
 
-Otherwise, with no root, what happens next depends on how this workflow was reached:
+در سایر موارد نبود ریشه:
+- اگر خودت گردش کار را انتخاب کرده‌ای، بدون اجرای OpenSpec یا مطرح‌کردن راه‌اندازی آن درخواست را انجام بده.
+- اگر کاربر OpenSpec یا این مهارت را صریحاً خواسته، قبل از نوشتن توقف کن و بپرس پروژه با `openspec init` راه‌اندازی شود، مخزن موجود با `--store <id>` انتخاب شود یا کار بدون OpenSpec ادامه یابد. منتظر پاسخ بمان.
 
-- **Auto-selected**: you chose this workflow yourself, with no explicit OpenSpec request. Stop using OpenSpec and answer the request as you would with no OpenSpec installed, without mentioning OpenSpec setup.
-- **Explicit OpenSpec request**: the user named OpenSpec, named this skill, or invoked this skill by name. Stop before writing and ask how to proceed: set this project up (`openspec init`), target a store they already have (`--store <id>`), or continue without OpenSpec for this request. Wait for their answer.
-
-In both branches, never create the root as a side effect: do not hand-create `openspec/` files, and do not let a command such as `openspec new change` create it.
+ریشه را دستی نساز و اجازه نده فرمانی مثل `openspec new change` آن را ضمن اجرا ایجاد کند.

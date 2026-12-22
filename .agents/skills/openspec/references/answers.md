@@ -1,43 +1,43 @@
-# Answers to common questions
+# پاسخ پرسش‌های رایج
 
-Check an answer against the CLI's own help (`openspec <command> --help`) before you rely on a flag.
+قبل از اتکا به هر گزینهٔ خط فرمان، آن را با `openspec <command> --help` بررسی کن.
 
-## Where things live
+## محل فایل‌ها
 
-- `openspec/specs/<capability>/spec.md`: how the system behaves today, as requirements with scenarios.
-- `openspec/changes/<name>/`: one planned change. Usually `proposal.md`, `specs/` (the spec updates), `design.md` (optional), and `tasks.md`.
-- `openspec/changes/archive/`: finished changes.
-- `openspec/config.yaml`: the project's schema, workflow guidance, and linked presets.
+- `openspec/specs/<capability>/spec.md` رفتار فعلی سامانه را در قالب نیازمندی و سناریو مستند می‌کند.
+- `openspec/changes/<name>/` سندهای یک تغییر برنامه‌ریزی‌شده را نگه می‌دارد. معمولاً شامل `proposal.md`، پوشهٔ `specs/` برای تغییرات مشخصات، `design.md` اختیاری و `tasks.md` است.
+- `openspec/changes/archive/` تغییرهای پایان‌یافته را نگه می‌دارد.
+- `openspec/config.yaml` طرح‌واره، راهنمای گردش کار و پیش‌تنظیم‌های مرتبط را تعریف می‌کند.
 
-## Checking things
+## بررسی وضعیت
 
-- What is in progress: `openspec list`. The specs: `openspec list --specs`.
-- Where one change stands: `openspec status --change "<name>"`.
-- Read a change or a spec: `openspec show "<name>"`.
-- Check the files are well formed: `openspec validate "<name>"`, or `openspec validate --all`.
-- A dashboard of everything: `openspec view`.
+- تغییرهای در جریان با `openspec list` و مشخصات با `openspec list --specs` نمایش داده می‌شوند.
+- برای وضعیت یک تغییر از `openspec status --change "<name>"` استفاده کن.
+- تغییر یا مشخصات را با `openspec show "<name>"` بخوان.
+- ساختار فایل‌ها را با `openspec validate "<name>"` یا `openspec validate --all` بررسی کن.
+- نمای کلی با `openspec view` نمایش داده می‌شود.
 
-## Setting things up
+## راه‌اندازی
 
-- Set up a project, or add an agent to it: `openspec init`.
-- Choose which skills are installed: `openspec config profile`, then `openspec update` in each project.
-- Refresh the skills after upgrading OpenSpec: `openspec update`.
-- See or change the artifact workflow: `openspec schemas` lists the schemas, `openspec templates` shows where each artifact's template comes from.
-- Use the same setup in several projects: share it as a preset.
+- برای آماده‌سازی پروژه یا افزودن یک عامل از `openspec init` استفاده کن.
+- با `openspec config profile` مهارت‌ها را انتخاب کن و سپس در هر پروژه `openspec update` را اجرا کن.
+- پس از ارتقای OpenSpec، مهارت‌ها را با `openspec update` تازه کن.
+- برای بررسی گردش کار، `openspec schemas` طرح‌واره‌ها را فهرست می‌کند و `openspec templates` منبع الگوی هر سند را نشان می‌دهد.
+- برای استفاده از تنظیمات مشترک در چند پروژه، آن‌ها را به‌عنوان پیش‌تنظیم به اشتراک بگذار.
 
-### Set up checks and actions
+### تنظیم بررسی‌ها و اقدام‌ها
 
-Configure `lifecycle` in the project's `openspec/config.yaml`, or in the selected store's config. Define each action under `actions` with `instructions` and an optional `title` and `description`. Under `triggers`, add `on`, `action` (the action ID), and `mode`.
+`lifecycle` را در `openspec/config.yaml` پروژه یا تنظیمات مخزن انتخاب‌شده پیکربندی کن. هر اقدام را زیر `actions` با `instructions` و در صورت نیاز `title` و `description` تعریف کن. برای هر محرک زیر `triggers`، مقدار `on`، شناسهٔ اقدام در `action` و `mode` را بنویس.
 
-Choose `on` based on when the user wants the action to run. Use `change.create.before` or `change.create.completed` for creation, `change.apply.before` or `change.apply.completed` for implementation, and `change.archive.before` or `change.archive.completed` for archiving. Create completes before the first planning artifact. Use `auto` to run the action automatically or `suggest` to ask first.
+`on` را بر اساس زمان اجرای موردنظر تعیین کن. برای ایجاد از `change.create.before` یا `change.create.completed`، برای پیاده‌سازی از `change.apply.before` یا `change.apply.completed` و برای بایگانی از `change.archive.before` یا `change.archive.completed` استفاده کن. مرحلهٔ ایجاد قبل از اولین سند برنامه‌ریزی تمام می‌شود. حالت `auto` خودکار اجرا می‌کند و `suggest` ابتدا نظر کاربر را می‌پرسد.
 
-Preserve existing actions and triggers. Confirm the proposed configuration with the user before editing. Validate it with `openspec lifecycle actions`, adding `--store <id>` for a selected store.
+اقدام‌ها و محرک‌های موجود را حفظ کن. قبل از ویرایش پیشنهاد را با کاربر تأیید کن. با `openspec lifecycle actions` اعتبارسنجی کن و برای مخزن منتخب `--store <id>` را اضافه کن.
 
-## Stores
+## مخزن‌های ثبت‌شده
 
-A store is a separate OpenSpec repository registered on this machine, for specs that live outside the code. `openspec store --help` lists its commands. Most commands accept `--store <id>` to work in a store instead of this project.
+مخزن ثبت‌شده یک مخزن مستقل OpenSpec است که روی همین دستگاه برای مشخصات خارج از مخزن کد ثبت شده است. `openspec store --help` فرمان‌ها را نمایش می‌دهد. بیشتر فرمان‌ها `--store <id>` را برای کار روی مخزن انتخابی می‌پذیرند.
 
-## Something is wrong
+## رفع مشکل
 
-- Run `openspec doctor` and read what it reports.
-- To tell the maintainers, use `openspec feedback "<message>"`, after the user approves the message.
+- `openspec doctor` را اجرا کن و گزارشش را بخوان.
+- برای اطلاع به نگه‌دارندگان از `openspec feedback "<message>"` پس از تأیید متن توسط کاربر استفاده کن.

@@ -1,11 +1,11 @@
-# Create a new change
+# ایجاد تغییر جدید
 
-Create the change and only the artifacts the user requested or accepted.
+تغییر و سندهایی را بساز که کاربر درخواست یا تأیید کرده است.
 
-1. Run `openspec instructions create --json`. If it returns `lifecycleError`, report its `issues` and `fix` and stop before creating any files. If it returns `lifecycle`, follow `lifecycle.handling` for the actions before and after the next step. If an action fails, keep the change and report what happened.
-2. Run `openspec new change "<name>"`.
-3. For each requested artifact, in dependency order, run `openspec instructions "<artifact-id>" --change "<name>" --json` and follow its `instruction` and `template`. Write it at `resolvedOutputPath`. When that is a glob, choose a concrete path inside `changeRoot` and verify it remains inside `changeRoot` after resolving symlinks; if it does not, stop and tell the user.
+1. `openspec instructions create --json` را اجرا کن. اگر `lifecycleError` آمد، `issues` و `fix` را گزارش کن و قبل از ایجاد فایل بایست. اگر `lifecycle` آمد، اقدام‌های قبل و بعد از گام بعدی را طبق `lifecycle.handling` انجام بده. اگر اقدامی ناموفق بود، تغییر را حفظ و نتیجه را گزارش کن.
+2. `openspec new change "<name>"` را اجرا کن.
+3. برای هر سند در ترتیب وابستگی، `openspec instructions "<artifact-id>" --change "<name>" --json` را اجرا کن و طبق `instruction` و `template` بنویس. فایل را در `resolvedOutputPath` بگذار. برای الگوی مسیر، مسیر واقعی داخل `changeRoot` انتخاب کن و بعد از حل پیوندهای نمادین بررسی کن هنوز داخل آن باشد. اگر خارج بود، توقف کن و به کاربر بگو.
 
-Skip an artifact when its own `instruction` says it is not needed for this change, and tell the user. An artifact `blocked` only by skipped ones can still be written. If a requested artifact is `blocked` by one the user did not request, explain the dependency and ask before creating it.
+اگر `instruction` خود سند می‌گوید که لازم نیست، از آن بگذر و اطلاع بده. سندی که صرفاً به‌خاطر سندهای ردشده `blocked` است همچنان می‌تواند نوشته شود. اگر وابستگی به سندی است که کاربر درخواست نکرده، پیش از ساختنش وابستگی را توضیح بده و بپرس.
 
-Stop when `openspec status --change "<name>" --json` shows every requested artifact `done`, or skipped as above. Say what planning is left, and that implementation starts from the tasks after leaving Explore.
+وقتی `openspec status --change "<name>" --json` برای همهٔ سندهای درخواستی `done` نشان داد یا شرایط صرف‌نظر برقرار بود، توقف کن. بگو چه بخش برنامه‌ریزی‌ای مانده و پیاده‌سازی پس از خروج از مرحلهٔ بررسی از روی کارها شروع می‌شود.

@@ -1,22 +1,22 @@
-# Write project guidance in `openspec/config.yaml`
+# ثبت راهنمای پروژه در `openspec/config.yaml`
 
-Save guidance only when the user explicitly asks for a lasting project rule. A clear request needs no further approval.
+راهنما را زمانی ذخیره کن که کاربر صریحاً یک قاعدهٔ ماندگار برای پروژه خواسته باشد. درخواست روشن برای نوشتن کافی است.
 
-If `root.store_id` is set, guidance applies to the whole store. Ask before writing unless the request covers that scope.
+اگر `root.store_id` مقدار دارد، راهنما به کل مخزن اعمال می‌شود. قبل از نوشتن سؤال کن، مگر اینکه درخواست این دامنه را در بر بگیرد.
 
-Include only constraints that change how agents write artifacts or carry out a workflow. Leave out project documentation and facts agents can read from the code, such as the tech stack.
+محدودیت‌هایی را ثبت کن که بر نحوهٔ نوشتن سندها یا اجرای گردش کار اثر دارند. مستندات پروژه و اطلاعاتی مثل فناوری‌ها که از کد قابل تشخیص‌اند در این فایل جایی ندارند.
 
-- Put shared constraints in `context`. Every artifact gets them, as do create, apply, and archive.
-- Put instructions for one artifact under `rules`, keyed by the artifact ID.
-- For how to apply or archive a change, use `operations.apply.guidance` or `operations.archive.guidance`.
+- قواعد مشترک را در `context` بگذار. این قواعد به تمام سندها و مراحل ایجاد، پیاده‌سازی و بایگانی می‌رسند.
+- قواعد اختصاصی هر سند را با شناسهٔ سند در `rules` بگذار.
+- برای راهنمای پیاده‌سازی یا بایگانی از `operations.apply.guidance` یا `operations.archive.guidance` استفاده کن.
 
 ```yaml
 schema: spec-driven
 context: |
-  Write all artifacts in Spanish.
+  همهٔ سندها را به زبان اسپانیایی بنویس.
 rules:
   proposal:
-    - State what is out of scope.
+    - موارد خارج از دامنه را مشخص کن.
 ```
 
-Check `<root.path>/openspec/config.yaml`, then `config.yml`. Read the first file you find and preserve unrelated settings. If neither exists, use `config.yaml`.
+ابتدا `<root.path>/openspec/config.yaml` و سپس `config.yml` را بررسی کن. اولین فایل موجود را بخوان و تنظیمات نامرتبط را حفظ کن. اگر هیچ‌کدام موجود نیست، از `config.yaml` استفاده کن.

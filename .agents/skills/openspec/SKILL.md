@@ -1,68 +1,60 @@
 ---
 name: openspec
-description: The starting point for anything OpenSpec. Use for any edit to openspec/config.yaml, even a single rule. Use when the user asks for OpenSpec work without naming a skill, is unsure how to do something in OpenSpec, asks where a change stands or what to do next, or asks for several OpenSpec steps at once. Also use when the user says "openspec" and no more specific OpenSpec skill fits.
+description: نقطهٔ شروع کار با OpenSpec. برای ویرایش openspec/config.yaml، پاسخ به درخواست‌های کلی OpenSpec، بررسی وضعیت و گام بعد، یا چند مرحلهٔ OpenSpec در یک درخواست استفاده کن.
 allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: به رابط خط فرمان OpenSpec نیاز دارد.
 metadata:
   author: openspec
   version: "1.0"
   references: "0d38a532e6f8"
 ---
 
-OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
+OpenSpec توافق دربارهٔ رفتار نرم‌افزار را ثبت می‌کند. ابتدا تغییر را در مشخصات طرح کن و پیش از کدنویسی بررسی کن. پس از ساخت، تغییر را در مشخصات اصلی ادغام کن.
 
-Use the reference or workflow skill that matches the request.
+- `openspec/specs/` رفتار فعلی سامانه را بیان می‌کند.
+- `openspec/changes/<name>/` محل پیشنهاد، تغییرات مشخصات، طراحی و کارهای یک تغییر است.
+- مسیر معمول شامل بررسی اختیاری، پیشنهاد، پیاده‌سازی، بررسی اختیاری و بایگانی است. بایگانی مشخصات را به‌روز می‌کند و تغییر را به `openspec/changes/archive/` می‌برد.
 
-**How OpenSpec fits together**
+کمک عمومی، راه‌اندازی و رفع اشکال در `references/answers.md` به ریشهٔ پروژه نیاز ندارند. برای درخواست مرتبط با پروژه، پیش از پاسخ، تشخیص کاربرد OpenSpec یا انتخاب گردش کار، ریشه را بررسی کن.
 
-- `openspec/specs/` says how the system behaves today.
-- `openspec/changes/<name>/` holds one planned change: its proposal, spec updates, design and tasks.
-- A change usually goes: explore (optional), propose, apply, verify (optional), archive. Archiving updates the specs and moves the change to `openspec/changes/archive/`.
+**انتخاب مخزن ثبت‌شده.** اگر کاربر مخزنی را مشخص کرد یا کار در یک مخزن مستقل OpenSpec ثبت‌شده روی این دستگاه قرار دارد، با `openspec store list --json` شناسه‌اش را پیدا کن. سپس به فرمان‌هایی که مشخصات یا تغییرها را می‌خوانند یا می‌نویسند، `--store <id>` اضافه کن: `new change`، `status`، `instructions`، `lifecycle actions`، `list`، `show`، `validate`، `archive`، `doctor`، `context`، `schemas` و `view`. این گزینه را تا پایان کار حفظ کن، حتی اگر در مثال ذکر نشده باشد. برای نمونه، `openspec status --change "<name>" --json --store "<id>"` را اجرا کن. فرمان‌های دیگر این گزینه را نمی‌پذیرند. راهنمای خروجی فرمان هم گزینه را دارد و باید در مراحل بعدی حفظ شود. بدون مخزن انتخاب‌شده، فرمان‌ها به نزدیک‌ترین ریشهٔ محلی `openspec/` رجوع می‌کنند.
 
-**Project check:** General help, setup, and troubleshooting (`references/answers.md`) do not require a project root. For project-specific requests, check the root before answering, deciding whether OpenSpec applies, or choosing a workflow: run `openspec list --json` (with `--store <id>` when a store is selected). Read the JSON even if the command exits non-zero.
+**بررسی پروژه.** پیش از نخستین عملیات نوشتن، از جمله ایجاد یا بایگانی تغییر، همگام‌سازی مشخصات یا نوشتن سند، `openspec list --json` را با گزینهٔ مخزن در صورت لزوم اجرا کن. خروجی JSON را حتی اگر کد خروج غیرصفر باشد بخوان.
 
-If an OpenSpec JSON error has `recovery: agent`, follow its `fix`, tell the user what you did, and retry the failed command. If recovery fails or requires permissions you don't have, stop and report the error. If `recovery: user`, stop and show the user the error and its fix.
+اگر خطا `recovery: agent` دارد، `fix` را اجرا کن، به کاربر بگو چه کردی و فرمان ناموفق را دوباره اجرا کن. اگر بازیابی ناموفق بود یا دسترسی لازم را نداری، توقف کن و خطا را گزارش بده. برای `recovery: user` توقف کن و خطا و راه رفع آن را نشان بده.
 
-If `root` is an object, continue. If `"root": null`, check the status before assuming the project is uninitialized. Commands such as `openspec new change` can create a root as a side effect.
+اگر `root` یک شیء است، ادامه بده. اگر `"root": null` است، قبل از نتیجه‌گیری وضعیت را بخوان. فرمانی مانند `openspec new change` ممکن است ضمن اجرا ریشه‌ای ایجاد کند.
 
-If `"root": null` and a `status` error message starts with `Declared in` or `Invalid store declaration in` and names this project's `openspec/config.yaml` (or `config.yml`), the project uses OpenSpec but its declared store cannot be resolved. Stop and show the user that error's `message` and `fix`. Do not follow the branches below.
+اگر `"root": null` است و پیام خطای `status` با `Declared in` یا `Invalid store declaration in` آغاز می‌شود و به `openspec/config.yaml` یا `config.yml` همین پروژه اشاره می‌کند، مخزن اعلام‌شده قابل شناسایی نیست. قبل از نوشتن توقف کن و `message` و `fix` را به کاربر نشان بده.
 
-Otherwise, with no root, what happens next depends on how this workflow was reached:
+در سایر مواردِ نبود ریشه:
+- اگر خودت این گردش کار را انتخاب کرده‌ای، مثل پروژه‌ای که OpenSpec ندارد به درخواست پاسخ بده و نصب یا راه‌اندازی را مطرح نکن.
+- اگر کاربر OpenSpec یا این مهارت را صریحاً خواسته، پیش از نوشتن توقف کن و بپرس پروژه را با `openspec init` راه‌اندازی کند، مخزن موجود را با `--store <id>` هدف بگیرد یا کار را بدون OpenSpec ادامه دهد. منتظر پاسخ بمان.
 
-- **Auto-selected**: you chose this workflow yourself, without the user naming OpenSpec, naming this skill, or invoking this skill by name. Stop using OpenSpec and answer the request normally, as you would with no OpenSpec installed. Do not ask them to set anything up and do not mention OpenSpec setup.
-- **Explicit OpenSpec request**: the user named OpenSpec, named this skill, or invoked this skill by name. Stop and ask how to proceed: set this project up (`openspec init`), target a store they already have (`--store <id>`), or continue without OpenSpec for this request. Wait for their answer.
+ایجاد ریشه باید با درخواست کاربر انجام شود. پیش از آن `openspec init` را اجرا نکن، فایل‌های `openspec/` را دستی نساز و اجازه نده فرمان دیگری ضمن اجرا آن را بسازد.
 
-In both branches, never create the root as a side effect: do not run `openspec init` until the user asks for it, do not hand-create `openspec/` files, and do not let a command create it.
+## انتخاب راهنمای مرتبط
 
-**Read the matching reference**
+- وضعیت یا گام بعدی → `references/where-things-stand.md`
+- نوشتن قواعد پروژه در `openspec/config.yaml` یا `config.yml` → `references/project-config.md`
+- کمک عمومی، راه‌اندازی، اقدام‌های چرخهٔ کار یا رفع اشکال → `references/answers.md`
 
-- Status or next steps → `references/where-things-stand.md`
-- Writing or editing project guidance in `openspec/config.yaml` or `config.yml` → `references/project-config.md`
-- General help, setup, lifecycle actions or troubleshooting → `references/answers.md`
-
-**Pick the skill**
-
-When the user asks for work, find the row that matches, then use that skill and follow its steps.
-
-| The user wants to | Use |
+| هدف کاربر | مهارت |
 |---|---|
-| think an idea or problem through before deciding what to build | `openspec-explore` |
-| describe what to build and get the whole plan: proposal, specs, design, tasks | `openspec-propose` |
-| start a change and write its plan one artifact at a time | `openspec-new-change` |
-| write the next artifact of a change | `openspec-continue-change` |
-| write every remaining artifact of a change at once | `openspec-ff-change` |
-| revise the plan of an existing change | `openspec-update-change` |
-| implement the tasks of a change | `openspec-apply-change` |
-| check the code against a change before archiving it | `openspec-verify-change` |
-| update the main specs from a change and keep the change open | `openspec-sync-specs` |
-| finish a change and archive it | `openspec-archive-change` |
-| archive several finished changes at once | `openspec-bulk-archive-change` |
-| take a guided first run through OpenSpec | `openspec-onboard` |
+| بررسی مسئله یا ایده پیش از تصمیم | `openspec-explore` |
+| تدوین پیشنهاد، مشخصات، طراحی و کارها | `openspec-propose` |
+| ایجاد تغییر و نوشتن تدریجی سندها | `openspec-new-change` |
+| نوشتن سند بعدی یک تغییر | `openspec-continue-change` |
+| نوشتن همهٔ سندهای باقی‌مانده در یک مرحله | `openspec-ff-change` |
+| بازنگری برنامهٔ تغییر موجود | `openspec-update-change` |
+| انجام کارهای یک تغییر | `openspec-apply-change` |
+| تطبیق کد با تغییر پیش از بایگانی | `openspec-verify-change` |
+| به‌روزرسانی مشخصات اصلی با حفظ وضعیت باز تغییر | `openspec-sync-specs` |
+| پایان و بایگانی یک تغییر | `openspec-archive-change` |
+| بایگانی چند تغییر پایان‌یافته | `openspec-bulk-archive-change` |
+| گذراندن اولین کار با راهنمای قدم‌به‌قدم | `openspec-onboard` |
 
-- If the request could mean more than one row, ask which, naming the choices.
-- If the required skill is unavailable, stop at that step and tell the user which skill to add using `openspec config profile`, then `openspec update`. Do not substitute another workflow unless the user explicitly requests an alternative.
+اگر چند ردیف به درخواست می‌خورند، گزینه‌ها را به کاربر بگو و انتخاب را بپرس. اگر مهارت لازم در دسترس نیست، همان‌جا توقف کن و نام مهارت لازم برای `openspec config profile` و سپس `openspec update` را بگو. گردش کار جایگزین را فقط با درخواست صریح کاربر اجرا کن.
 
-**Several steps at once**
-
-For requests with several steps, such as "implement this change, then archive it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
+اگر درخواست چندمرحله‌ای است، مرحله‌ها را به‌ترتیب و با مهارت مربوط به هرکدام انجام بده. قبل از شروع مرحلهٔ بعدی، مرحلهٔ جاری را به پایان برسان. اگر مهارتی به ورودی نیاز دارد یا در دسترس نیست، علت و بخش باقی‌مانده را بگو. هر مانع شناخته‌شده در مرحله‌های بعد را از اول مطرح کن.
