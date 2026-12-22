@@ -1,0 +1,28 @@
+{
+  "name": "hampa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/start.ts",
+    "db:migrate": "node --env-file-if-exists=.env src/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env src/seed.ts",
+    "ops": "node --env-file-if-exists=.env src/ops.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --env-file-if-exists=.env --test test/*.test.ts",
+    "test:unit": "node --test test/*.unit.test.ts",
+    "test:integration": "node --env-file-if-exists=.env --test test/*.integration.test.ts"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}
